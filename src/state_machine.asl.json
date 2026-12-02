@@ -1,0 +1,110 @@
+{
+  "Comment": "ind-capsule-workflow: проверить капсулу, сохранить, подождать и открыть",
+  "StartAt": "ValidateCapsule",
+  "States": {
+    "ValidateCapsule": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "arn:aws:lambda:eu-central-1:ACCOUNT_ID:function:ind-validate-capsule",
+        "Payload.$": "$"
+      },
+      "ResultSelector": {
+        "capsule.$": "$.Payload"
+      },
+      "ResultPath": "$",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["ValidationError"],
+          "ResultPath": "$.error",
+          "Next": "CapsuleRejected"
+        },
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "TechnicalFailure"
+        }
+      ],
+      "Next": "SaveCapsule"
+    },
+    "SaveCapsule": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:putItem",
+      "Parameters": {
+        "TableName": "ind-capsules",
+        "Item": {
+          "capsuleId": { "S.$": "$.capsule.capsuleId" },
+          "title": { "S.$": "$.capsule.title" },
+          "message": { "S.$": "$.capsule.message" },
+          "createdAt": { "S.$": "$.capsule.createdAt" },
+          "status": { "S": "SEALED" }
+        }
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "TechnicalFailure"
+        }
+      ],
+      "Next": "WaitUntilOpen"
+    },
+    "WaitUntilOpen": {
+      "Type": "Wait",
+      "SecondsPath": "$.capsule.openInSeconds",
+      "Next": "OpenCapsule"
+    },
+    "OpenCapsule": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Parameters": {
+        "TableName": "ind-capsules",
+        "Key": {
+          "capsuleId": { "S.$": "$.capsule.capsuleId" }
+        },
+        "UpdateExpression": "SET #s = :s, openedAt = :t",
+        "ExpressionAttributeNames": { "#s": "status" },
+        "ExpressionAttributeValues": {
+          ":s": { "S": "OPENED" },
+          ":t": { "S.$": "$$.State.EnteredTime" }
+        }
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "TechnicalFailure"
+        }
+      ],
+      "Next": "CapsuleOpened"
+    },
+    "CapsuleOpened": {
+      "Type": "Succeed"
+    },
+    "CapsuleRejected": {
+      "Type": "Fail",
+      "Error": "CapsuleRejected",
+      "CausePath": "$.error.Cause"
+    },
+    "TechnicalFailure": {
+      "Type": "Fail",
+      "ErrorPath": "$.error.Error",
+      "CausePath": "$.error.Cause"
+    }
+  }
+}

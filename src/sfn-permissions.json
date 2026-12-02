@@ -1,0 +1,20 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InvokeValidator",
+      "Effect": "Allow",
+      "Action": "lambda:InvokeFunction",
+      "Resource": [
+        "arn:aws:lambda:eu-central-1:ACCOUNT_ID:function:ind-validate-capsule",
+        "arn:aws:lambda:eu-central-1:ACCOUNT_ID:function:ind-validate-capsule:*"
+      ]
+    },
+    {
+      "Sid": "WriteCapsules",
+      "Effect": "Allow",
+      "Action": ["dynamodb:PutItem", "dynamodb:UpdateItem"],
+      "Resource": "arn:aws:dynamodb:eu-central-1:ACCOUNT_ID:table/ind-capsules"
+    }
+  ]
+}
