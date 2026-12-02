@@ -25,7 +25,7 @@ SaveCapsule ─► WaitUntilOpen (Wait N сек) ─► OpenCapsule (DynamoDB Up
 ## Что нужно перед началом
 
 - Свой аккаунт AWS. Бюджет ZeroSpend из ЛР2 включён.
-- Регион **eu-central-1 (Frankfurt)**.
+- Регион **eu-north-1 (Stockholm)**.
 - Права на IAM, Lambda, DynamoDB и Step Functions.
 - **AWS CloudShell** (значок `>_` в верхней панели консоли). CloudShell работает с правами пользователя консоли, поэтому ключи доступа не нужны и нигде не хранятся.
 - Файлы практики из этого репозитория:
@@ -52,7 +52,7 @@ inputs/ok.json, inputs/bad.json # входные данные
 
 ```bash
 cd ind-step-functions
-export AWS_REGION=eu-central-1
+export AWS_REGION=eu-north-1
 ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 
 # подставляем номер аккаунта в шаблоны (в репозитории номера нет)
@@ -230,7 +230,19 @@ aws iam detach-role-policy --role-name ind-lambda-role \
 aws iam delete-role --role-name ind-lambda-role
 ```
 
-Затем откройте **Resource Groups → Tag Editor**, выберите регион eu-central-1 и тип *All supported resource types*, найдите тег `Lab = individual`. Список должен быть пустым. Через день проверьте **Billing and Cost Management → Bills**.
+Затем откройте **Resource Groups → Tag Editor**, выберите регион eu-north-1 и тип *All supported resource types*, найдите тег `Lab = individual`. Список должен быть пустым. Через день проверьте **Billing and Cost Management → Bills**.
+
+## Вариант без CloudShell: через консоль AWS
+
+Я выполнял практику этим способом: в новом аккаунте CloudShell не запускался, пока AWS проверял аккаунт. Новый аккаунт на бесплатном плане работает только в одном регионе, у меня это eu-north-1. Порядок тот же, все ресурсы получают тег `Lab=individual`.
+
+1. **DynamoDB → Create table.** Имя `ind-capsules`, ключ раздела `capsuleId` (String), настройки по умолчанию (On-demand).
+2. **Lambda → Create function.** Имя `ind-validate-capsule`, Python 3.12. Роль создаётся автоматически с базовыми правами на CloudWatch Logs. Затем *Code → Update → Update from a .zip file*: zip-архив с `src/lambda_function.py`.
+3. **Step Functions → Create state machine.** Имя `ind-capsule-workflow`, тип Standard. *Actions → Import definition* → `src/state_machine.asl.json`.
+4. **Config → Permissions → Customize → Create new role.** Имя `ind-sfn-role`. Консоль сама составляет политику по определению машины. В *Define parameters* укажите `ind-validate-capsule` и `ind-capsules`. Из списка действий DynamoDB уберите лишние `GetItem` и `DeleteItem`. Политика сохранится как `ind-sfn-rolePolicy`.
+5. **Create**, затем **Execute.** Имя запуска `ok-1`, вход — содержимое `inputs/ok.json`. Таблицу смотрите в *DynamoDB → Explore items*.
+6. **Проверка прав.** *IAM → Policies → ind-sfn-rolePolicy → Edit*: удалите строку `"dynamodb:PutItem"` и сохраните. Запустите `denied-1`. Чтобы вернуть права, откройте *Policy versions*, выберите Version 1 и нажмите *Set as default*.
+7. **Удаление.** Удалите машину состояний, функцию, таблицу, роли `ind-sfn-role` и `ind-validate-capsule-role-…`, политику `ind-sfn-rolePolicy` и лог-группу `/aws/lambda/ind-validate-capsule`.
 
 ## Источники
 
