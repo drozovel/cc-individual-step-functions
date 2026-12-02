@@ -6,7 +6,7 @@
       "Type": "Task",
       "Resource": "arn:aws:states:::lambda:invoke",
       "Parameters": {
-        "FunctionName": "arn:aws:lambda:eu-central-1:ACCOUNT_ID:function:ind-validate-capsule",
+        "FunctionName": "ind-validate-capsule",
         "Payload.$": "$"
       },
       "ResultSelector": {

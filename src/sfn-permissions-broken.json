@@ -6,15 +6,15 @@
       "Effect": "Allow",
       "Action": "lambda:InvokeFunction",
       "Resource": [
-        "arn:aws:lambda:eu-central-1:ACCOUNT_ID:function:ind-validate-capsule",
-        "arn:aws:lambda:eu-central-1:ACCOUNT_ID:function:ind-validate-capsule:*"
+        "arn:aws:lambda:eu-north-1:ACCOUNT_ID:function:ind-validate-capsule",
+        "arn:aws:lambda:eu-north-1:ACCOUNT_ID:function:ind-validate-capsule:*"
       ]
     },
     {
       "Sid": "WriteCapsulesNoPut",
       "Effect": "Allow",
       "Action": ["dynamodb:UpdateItem"],
-      "Resource": "arn:aws:dynamodb:eu-central-1:ACCOUNT_ID:table/ind-capsules"
+      "Resource": "arn:aws:dynamodb:eu-north-1:ACCOUNT_ID:table/ind-capsules"
     }
   ]
 }
